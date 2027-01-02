@@ -38,13 +38,13 @@ function heading(x){
 }
 function evidence(x){
   if(x.type!==0||x.listing)return ''
-  if(!x.pdf||!/^https:\/\/(arxiv\.org|dl\.acm\.org)\//.test(x.pdf))return '<div class="basis short">仅基于摘要 · 暂无全文解读</div>'
-  const edition=x.pdf.startsWith('https://arxiv.org/')?(x.source==='arXiv'?'预印本':'作者预印本，可能与出版版不同'):'出版版'
+  if(!x.pdf||!/^https:\/\/(arxiv\.org|dl\.acm\.org|www\.nature\.com|publikationen\.bibliothek\.kit\.edu)\//.test(x.pdf))return '<div class="basis short">仅基于摘要 · 暂无全文解读</div>'
+  const edition=x.pdf.startsWith('https://arxiv.org/')?(x.source==='arXiv'?'预印本':'作者预印本，可能与出版版不同'):x.pdf.startsWith('https://publikationen.bibliothek.kit.edu/')?'KIT 机构库版本':x.pdf.startsWith('https://www.nature.com/')?'出版社在线稿':'出版版'
   return '<div class="basis">AI 全文解读 · '+edition+' · 共 '+esc(x.pages)+' 页<a href="'+esc(x.pdf)+'" target="_blank" rel="noopener noreferrer">核对 PDF ↗</a></div>'
 }
 function fieldText(v,x){
   const plain=esc(v||'未提取到相关信息，请查看原文。')
-  if(!x.pdf||!/^https:\/\/(arxiv\.org|dl\.acm\.org)\//.test(x.pdf))return plain
+  if(!x.pdf||!/^https:\/\/(arxiv\.org|dl\.acm\.org|www\.nature\.com|publikationen\.bibliothek\.kit\.edu)\//.test(x.pdf))return plain
   return plain.replaceAll('\n','<br><br>').replace(/第\s*(\d+)(?:\s*[-–—至]\s*\d+)?\s*页/g,(label,page)=>'<a href="'+esc(x.pdf)+'#page='+page+'" target="_blank" rel="noopener noreferrer">'+label+'</a>')
 }
 function tag(x){return '<span class="tag t'+x.type+'">'+[x.basis||'摘要','开源','求职'][x.type]+' · '+esc(x.source)+'</span><span class="meta" title="'+esc(x.meta)+'">'+esc(x.meta)+'</span>'}
