@@ -19,18 +19,19 @@ dialog b{font-size:17px}
 <header><svg width="34" height="34" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#144c41"/><path d="M18 4 Q19 17 32 18 Q19 19 18 32 Q17 19 4 18 Q17 17 18 4" fill="#d2fa98"/></svg><strong>拾光</strong><small>每日精选</small><button id="refresh">↻　刷新简报</button></header>
 <main><section class="hero"><svg viewBox="0 0 500 200" id="art" aria-hidden="true"></svg><span id="date"></span><h1>每日简报</h1><p id="stats">正在读取简报…</p></section>
 <nav id="nav"></nav><div id="jobs" hidden>校园招聘官网 <a href="https://talent.alibaba.com/campus/position-list" target="_blank">阿里 ↗</a><a href="https://join.qq.com/" target="_blank">腾讯 ↗</a><a href="https://campus.163.com/" target="_blank">网易 ↗</a></div>
-<div id="scope" hidden style="margin-bottom:16px"><label><input id="onlyFull" type="checkbox" style="width:auto;accent-color:#116657"> 只看全文解读</label></div>
+<div id="scope" hidden style="margin-bottom:16px"><label><input id="onlyFull" type="checkbox" style="width:auto;accent-color:#116657"> 只看全文解读</label>　<label><input id="onlyVisionHci" type="checkbox" style="width:auto;accent-color:#116657"> 只看视觉人机交互</label></div>
 <section id="feed"></section><details><summary>数据来源与同步状态</summary><div id="state"></div>ACM 论文通过 OpenAlex 检索，arXiv 为预印本。论文优先使用公开 PDF 全文，未完成全文处理时展示摘要版。页码从 PDF 第一页开始计算。项目解读基于公开简介和文档。招聘以官网为准。收藏保存在当前浏览器。</details></main>
 <dialog id="modal"></dialog>
 <script>
 const $=id=>document.getElementById(id)
 $('art').innerHTML=Array.from({length:32},(_,i)=>'<ellipse cx="315" cy="100" rx="172" ry="63" fill="none" stroke="#b5f79c" opacity=".43" stroke-width=".8" transform="rotate('+(i*3-50)+' 315 100)"/>').join('')+'<circle cx="315" cy="100" r="22" fill="#d5fa9d"/><circle cx="147" cy="70" r="6" fill="#fdf8dc"/>'
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-const names=['全部','交互研究','开源项目','求职','收藏'],groups=[['ACM DL','arXiv'],['GitHub'],['网易','腾讯']]
+const visionHci='视觉人机交互'
+const names=['全部','交互研究','开源项目','求职','收藏'],groups=[[visionHci,'ACM DL','arXiv'],['GitHub'],['网易','腾讯']]
 let tab=0,rows=[],saved=JSON.parse(localStorage.getItem('shiguang-saved')||'[]'),timer
 $('nav').innerHTML=names.map((x,i)=>'<button data-tab="'+i+'">'+x+'</button>').join('')+'<input id="query" type="search" placeholder="搜索标题、技术或城市" aria-label="搜索">'
 $('query').oninput=render
-$('onlyFull').onchange=render
+$('onlyFull').onchange=$('onlyVisionHci').onchange=render
 $('nav').onclick=e=>{if(e.target.dataset.tab){tab=+e.target.dataset.tab;render()}}
 function heading(x){
   return '<h2>'+esc(x.title)+'</h2>'+(x.original?'<span class="original" lang="en">'+esc(x.original)+'</span>':'')
@@ -38,7 +39,7 @@ function heading(x){
 function evidence(x){
   if(x.type!==0||x.listing)return ''
   if(!x.pdf||!/^https:\/\/(arxiv\.org|dl\.acm\.org)\//.test(x.pdf))return '<div class="basis short">仅基于摘要 · 暂无全文解读</div>'
-  const edition=x.source==='ACM DL'&&x.pdf.startsWith('https://arxiv.org/')?'作者预印本，可能与出版版不同':x.source==='arXiv'?'预印本':'出版版'
+  const edition=x.pdf.startsWith('https://arxiv.org/')?(x.source==='arXiv'?'预印本':'作者预印本，可能与出版版不同'):'出版版'
   return '<div class="basis">AI 全文解读 · '+edition+' · 共 '+esc(x.pages)+' 页<a href="'+esc(x.pdf)+'" target="_blank" rel="noopener noreferrer">核对 PDF ↗</a></div>'
 }
 function fieldText(v,x){
@@ -52,7 +53,7 @@ function render(){
   document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('active',i===tab))
   $('jobs').hidden=tab!==3
   $('scope').hidden=tab!==1
-  const list=(tab===4?saved.map(x=>x.type===2||x.zh?x:{...x,title:"历史收藏 · 暂无中文总结",summary:"请通过原文链接查看历史版本。",fields:{说明:"这条收藏已不在当前简报中。"}}):rows).filter(x=>(!tab||tab===4||x.type===tab-1)&&(tab!==1||!$("onlyFull").checked||x.basis==="全文")&&JSON.stringify(x).toLowerCase().includes($('query').value.trim().toLowerCase()))
+  const list=(tab===4?saved.map(x=>x.type===2||x.zh?x:{...x,title:"历史收藏 · 暂无中文总结",summary:"请通过原文链接查看历史版本。",fields:{说明:"这条收藏已不在当前简报中。"}}):rows).filter(x=>(!tab||tab===4||x.type===tab-1)&&(tab!==1||((!$('onlyFull').checked||x.basis==='全文')&&(!$('onlyVisionHci').checked||x.source===visionHci)))&&JSON.stringify(x).toLowerCase().includes($('query').value.trim().toLowerCase()))
   $('feed').innerHTML=list.map((x,i)=>{
     const on=saved.some(s=>s.url===x.url)
     return '<article><div class="line">'+tag(x)+'<button class="save '+(on?'on':'')+'" aria-label="'+(on?'取消收藏':'收藏')+'" data-save="'+i+'"><svg width="20" height="22" viewBox="0 0 20 22"><path d="M4 3H16V19L10 15L4 19Z" stroke="currentColor" stroke-width="1.6" fill="'+(on?'currentColor':'none')+'"/></svg></button></div>'+heading(x)+'<p class="excerpt">'+esc(x.summary)+'</p><footer><button data-open="'+i+'">'+(x.listing?'来源信息':['AI 研究总结','项目解析','岗位详情'][x.type])+'　→</button>'+link(x)+'</footer></article>'
@@ -75,7 +76,7 @@ async function sync(force=false){
  try{
   const {data,busy,aiFailed}=await (await fetch('./daily.json',{cache:'no-store'})).json()
   const parts=groups.map((g,type)=>g.flatMap(source=>(data[source]?.items||[]).map(x=>({...x,type,source}))))
-  parts[0].sort((a,b)=>Number(!!b.pdf)-Number(!!a.pdf))
+  parts[0]=parts[0].filter((x,i,all)=>all.findIndex(y=>y.url===x.url)===i).sort((a,b)=>Number(!!b.pdf)-Number(!!a.pdf))
   rows=Array.from({length:Math.max(...parts.map(p=>p.length))},(_,i)=>parts.map(p=>p[i]).filter(Boolean)).flat()
   saved=saved.map(x=>rows.find(y=>y.url===x.url)||x)
   localStorage.setItem('shiguang-saved',JSON.stringify(saved))
